@@ -5,49 +5,107 @@ Este archivo da contexto a Claude Code sobre el proyecto **Perseverancia**.
 ## Descripción del proyecto
 Claude me ayuda a crear una simulación en 3D del rover Perseverance de la NASA, que explora Marte. La idea es construirla paso a paso en una clase de 60 minutos, de forma simple y visual, para que se pueda ver y manejar en el navegador.
 
-## Objetivo de hoy
-- Tener una simulación 3D funcional del rover Perseverance sobre un terreno marciano.
-- Mantenerla simple, visual y que se pueda mostrar en el navegador.
-- Entender qué se hace en cada paso (fines educativos).
-
-## Plan sugerido (60 min)
-| Tiempo | Etapa |
-|--------|-------|
-| 0-10 min | Definir alcance y tecnología (p. ej. HTML + Three.js) |
-| 10-25 min | Escena base: cielo, terreno marciano, luces, cámara |
-| 25-40 min | Modelo del rover: chasis, 6 ruedas, mástil, cámara, brazo |
-| 40-50 min | Movimiento y controles (teclado), cámara que sigue al rover |
-| 50-60 min | Detalles, pruebas y cierre |
+- Repositorio: https://github.com/danisilvapandora/Perseverancia (rama `main`)
+- Juego en vivo (desarrollo): http://localhost:5173
 
 ## Estructura
-<!-- Se completará a medida que se creen archivos. -->
+```
+Perseverancia/
+├── CLAUDE.md                 ← este archivo (contexto + registro del proceso)
+├── plan.md                   ← plan aprobado del paisaje de Marte
+└── marte-3d/                 ← el juego (Vite + Three.js)
+    ├── index.html            ← página + panel de ayuda
+    ├── vite.config.js        ← puerto 5173, no vigilar modelos (OneDrive), proxy /nasa
+    ├── package.json          ← scripts dev / build / check
+    ├── src/
+    │   ├── main.js           ← escena: terreno, cielo, sol, rocas, lunas, polvo, rover, huellas, cámara
+    │   └── mision/
+    │       ├── luz.js        ← tiempo de luz Tierra→Marte (órbitas JPL)
+    │       ├── telemetria.js ← patrón Open MCT: objetos + proveedores
+    │       └── panel.js      ← control de misión en pantalla (tecla T)
+    ├── scripts/check.mjs     ← revisión automática con Chrome invisible
+    ├── public/models/perseverance.glb  ← modelo oficial NASA (5 MB, Draco)
+    ├── public/draco/         ← decodificador Draco de Three.js
+    └── capturas/             ← capturas de check (ignorada en git)
+```
 
 ## Comandos útiles
-<!-- Se completará según la tecnología elegida. -->
+```
+cd marte-3d
+npm install       # dependencias (three, vite, playwright-core)
+npm run dev       # servidor en http://localhost:5173
+npm run check     # capturas + errores de consola + pruebas del rover y del control de misión
+```
+En esta máquina Node, Git y GitHub CLI se instalaron hoy: si la terminal no los encuentra, reiniciarla o usar
+`C:\Program Files\nodejs`, `C:\Program Files\Git\cmd` y `C:\Program Files\GitHub CLI`.
+
+## Controles del juego
+| Tecla | Acción |
+|-------|--------|
+| W / S | avanzar / retroceder el rover |
+| A / D | girar (también sin moverse) |
+| Arrastrar · rueda · clic derecho | mirar alrededor · zoom · desplazar |
+| C | modo película (cámara automática) |
+| T | mostrar / ocultar el control de misión |
 
 ## Convenciones
 - Idioma de comunicación: español.
 - Código simple y comentado para que se entienda en clase.
+- Tras cada mejora grande: `npm run check`, mirar la captura y corregir.
+- Commits con autor `danisilvapandora` y correo noreply de GitHub.
 
 ## Registro del proceso (2026-12-17)
-Aquí se anota todo lo que hacemos hoy, en orden.
 
-- [x] Se creó `CLAUDE.md` con la plantilla inicial.
-- [x] Se definió el objetivo: simulación 3D de Perseverance en 60 minutos.
-- [x] Se instaló Git y GitHub CLI; repo en https://github.com/danisilvapandora/Perseverancia
-- [x] Se instaló Node.js LTS. Proyecto `marte-3d/` con Vite + Three.js (`npm run dev` → http://localhost:5173).
-- [x] `npm run check`: Playwright con el Chrome instalado (headless), guarda captura en `marte-3d/capturas/` y lista errores de consola.
-- [x] Paisaje de Marte en 3 rondas sin errores: dunas, rocas, cielo caramelo con polvo, sol de tarde con sombras suaves, Fobos y Deimos.
-- [x] Ronda 4: disco del sol redondo y nítido con halo cálido (sin errores).
-- [x] Modelo interactivo: OrbitControls (arrastrar, zoom, desplazar), WASD/flechas para caminar, C = modo película, panel de ayuda. `check` prueba la interacción (`capturas/interactivo.png`).
-- [x] Rover real: modelo oficial NASA en `marte-3d/public/models/perseverance.glb` (Draco, decodificador en `public/draco/`). Escalado a tamaño real (ajuste a 3 × 2.7 × 2.2 m sin brazo → 3.26 × 2.85 × 1.94 m por proporciones del modelo). WASD para manejar, se inclina con el terreno, choca con rocas grandes, deja huellas y la cámara lo sigue. C = modo película.
-- [x] Cámaras del rover (para usar al final): `lens` (SuperCam), `Mastcam_Z_cams`, `NavCams`, `hazcams_front`, `hazcams_rear`, `WATSON`, `Up_Look_Camera`, `Down_Look_Camera`.
-- [x] Control de misión (tecla T), patrón Open MCT (objetos con nombre/unidad/hints + proveedores con request/subscribe) en `marte-3d/src/mision/`. 4 datos reales: distancia (45.28 km), altura (−1938 m) e inclinación (7.6°) del historial de manejos NASA M20 (solo puntos `final: "y"`), y tiempo de luz Tierra→Marte calculado en vivo con órbitas JPL. Cada uno con valor, gráfica de toda la misión y frase. La NASA bloquea CORS y a HeadlessChrome: se usa el proxy de Vite `/nasa` que se identifica como `marte-3d-clase`.
-- Nota: Chrome invisible renderiza por CPU (~2 FPS); `check` usa `window.__simularManejo` para probar el manejo con pasos fijos.
-- [ ] Escena base (terreno, cielo, luces).
-- [ ] Modelo 3D del rover.
-- [ ] Movimiento y controles.
-- [ ] Pruebas y cierre.
+### 1. Preparación
+- Se creó `CLAUDE.md` y se definió el objetivo: simulación 3D de Perseverance en una clase de 60 min.
+- Se instalaron GitHub CLI (sesión `danisilvapandora`), Git y Node.js LTS (v26) con winget.
+- Se creó el repo local y se conectó a GitHub.
+- Se configuró la barra de estado de Claude Code (`~/.claude/statusline.ps1`): carpeta, rama, modelo y % de contexto.
 
-## Notas importantes
-<!-- Decisiones, restricciones o cosas a tener en cuenta. -->
+### 2. Paisaje de Marte (plan en `plan.md`)
+- Proyecto `marte-3d/` con Vite + Three.js; servidor prendido en menos de 2 min.
+- `npm run check`: Playwright (`playwright-core`) con el Chrome ya instalado, sin descargar navegadores.
+- Rondas: escena base → cielo con shader, dunas con crestas y color, 320 rocas, Fobos y Deimos, polvo, cámara de cine → colores corregidos (cielo caramelo, rocas iluminadas, lunas pálidas) → sol más marcado → disco solar redondo (dirección normalizada por píxel). Todas sin errores.
+
+### 3. Modelo interactivo
+- OrbitControls (girar, zoom, desplazar), modo película con C y panel de ayuda.
+
+### 4. Rover real de la NASA
+- Modelo oficial descargado de NASA-3D-Resources a `public/models/perseverance.glb` (comprimido con Draco).
+- Tamaño real: escala uniforme ajustada a 3 × 2.7 × 2.2 m sin contar el brazo → queda 3.26 × 2.85 × 1.94 m (las proporciones del modelo no calzan exacto).
+- Manejo con WASD, se apoya e inclina con el terreno (altura exacta de la malla), choca con rocas grandes, deja huellas con surcos (InstancedMesh) y la cámara lo sigue. El sol y sus sombras acompañan al rover.
+- Cámaras del rover (para usar al final): `lens` (SuperCam), `Mastcam_Z_cams`, `NavCams`, `hazcams_front`, `hazcams_rear`, `WATSON`, `Up_Look_Camera`, `Down_Look_Camera`.
+
+### 5. Control de misión (datos reales de Percy)
+- Patrón Open MCT: cada dato es un objeto con nombre, unidad y `hints` (dominio / rango); los proveedores entregan historial (`request`) y valores en vivo (`subscribe`).
+- 4 datos con valor, gráfica de toda la misión y frase simple:
+  - Distancia recorrida: 45.28 km (NASA, historial de manejos M20)
+  - Altura del terreno: −1938 m, subió 632 m desde Jezero (NASA)
+  - Inclinación: 7.6°, récord 20.7° (NASA)
+  - Tiempo de luz Tierra → Marte: ~8.6 min, calculado en vivo con órbitas JPL
+- Encabezado con el Sol marciano actual en vivo. Tecla T lo oculta. Sin fotos (son del acto 3).
+
+### Problemas encontrados y soluciones
+- **Vite se caía (EBUSY)** al descargar el `.glb`: OneDrive bloquea el archivo → `vite.config.js` no vigila `public/models`, `public/draco` ni `capturas`.
+- **Chrome invisible va a ~2 FPS** (dibuja con la CPU) → `check` usa `window.__simularManejo` para probar el manejo con pasos fijos.
+- **La NASA bloquea CORS y a HeadlessChrome** → proxy de Vite `/nasa` que se identifica como `marte-3d-clase`. Solo funciona con `npm run dev`; para publicar como sitio estático habría que resolverlo de otra forma.
+- **Distancia en 0 a mitad de manejo**: los puntos `final: "m"` no traen distancia total → se usan solo los de fin de manejo (`final: "y"`, 556 puntos).
+- Verificación del tiempo de luz: 11.3 min al aterrizar (NASA: ~11 min 22 s) y 21 min en la conjunción solar de 2023.
+
+### Qué revisa `npm run check`
+1. Que el rover cargue (tamaño y cámaras en la consola).
+2. Que los 4 datos del control de misión carguen con número, unidad y proveedor.
+3. Que la tecla T oculte y vuelva a mostrar el panel.
+4. Que el rover se mueva con W y deje huellas (también en el recorrido simulado).
+5. Que no haya errores de consola ni respuestas HTTP fallidas.
+Capturas: `ultima.png`, `mision.png`, `mision-oculta.png`, `rover.png`, `huellas.png`.
+
+### Commits en GitHub
+1. `CLAUDE.md` inicial
+2. Paisaje de Marte 3D + `npm run check` + `plan.md`
+3. Modelo interactivo
+4. Rover oficial de la NASA (con el modelo de 5 MB)
+5. Control de misión con telemetría real
+
+## Próximos pasos
+- **Acto 3:** usar las cámaras del rover (lista arriba) y las fotos reales de la NASA.
