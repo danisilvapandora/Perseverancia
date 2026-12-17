@@ -34,7 +34,11 @@ Aquí se anota todo lo que hacemos hoy, en orden.
 
 - [x] Se creó `CLAUDE.md` con la plantilla inicial.
 - [x] Se definió el objetivo: simulación 3D de Perseverance en 60 minutos.
-- [ ] Elegir tecnología y crear la estructura de archivos.
+- [x] Se instaló Git y GitHub CLI; repo en https://github.com/danisilvapandora/Perseverancia
+- [x] Se instaló Node.js LTS. Proyecto `marte-3d/` con Vite + Three.js (`npm run dev` → http://localhost:5173).
+- [x] `npm run check`: Playwright con el Chrome instalado (headless), guarda captura en `marte-3d/capturas/` y lista errores de consola.
+- [x] Paisaje de Marte en 3 rondas sin errores: dunas, rocas, cielo caramelo con polvo, sol de tarde con sombras suaves, Fobos y Deimos.
+- [x] Ronda 4: disco del sol redondo y nítido con halo cálido (sin errores).
 - [ ] Escena base (terreno, cielo, luces).
 - [ ] Modelo 3D del rover.
 - [ ] Movimiento y controles.
