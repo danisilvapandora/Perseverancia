@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { iniciarControlMision } from './mision/panel.js';
+
+iniciarControlMision(); // datos reales de Percy (tecla T)
 
 // Punto de partida del rover (las rocas no aparecen encima)
 const INICIO = new THREE.Vector3(0, 0, 40);

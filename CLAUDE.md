@@ -42,6 +42,7 @@ Aquí se anota todo lo que hacemos hoy, en orden.
 - [x] Modelo interactivo: OrbitControls (arrastrar, zoom, desplazar), WASD/flechas para caminar, C = modo película, panel de ayuda. `check` prueba la interacción (`capturas/interactivo.png`).
 - [x] Rover real: modelo oficial NASA en `marte-3d/public/models/perseverance.glb` (Draco, decodificador en `public/draco/`). Escalado a tamaño real (ajuste a 3 × 2.7 × 2.2 m sin brazo → 3.26 × 2.85 × 1.94 m por proporciones del modelo). WASD para manejar, se inclina con el terreno, choca con rocas grandes, deja huellas y la cámara lo sigue. C = modo película.
 - [x] Cámaras del rover (para usar al final): `lens` (SuperCam), `Mastcam_Z_cams`, `NavCams`, `hazcams_front`, `hazcams_rear`, `WATSON`, `Up_Look_Camera`, `Down_Look_Camera`.
+- [x] Control de misión (tecla T), patrón Open MCT (objetos con nombre/unidad/hints + proveedores con request/subscribe) en `marte-3d/src/mision/`. 4 datos reales: distancia (45.28 km), altura (−1938 m) e inclinación (7.6°) del historial de manejos NASA M20 (solo puntos `final: "y"`), y tiempo de luz Tierra→Marte calculado en vivo con órbitas JPL. Cada uno con valor, gráfica de toda la misión y frase. La NASA bloquea CORS y a HeadlessChrome: se usa el proxy de Vite `/nasa` que se identifica como `marte-3d-clase`.
 - Nota: Chrome invisible renderiza por CPU (~2 FPS); `check` usa `window.__simularManejo` para probar el manejo con pasos fijos.
 - [ ] Escena base (terreno, cielo, luces).
 - [ ] Modelo 3D del rover.
