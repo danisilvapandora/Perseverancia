@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // =====================================================================
 //  Paisaje de Marte: dunas, rocas, cielo caramelo con polvo,
@@ -213,17 +214,82 @@ scene.add(polvo);
 // ---------- Cámara cinematográfica ----------
 const reloj = new THREE.Clock();
 const mirar = new THREE.Vector3();
+
+// ---------- Controles interactivos ----------
+// Arrastrar = girar · rueda = zoom · clic derecho = desplazar · WASD/flechas = caminar · C = modo película
+const controles = new OrbitControls(camera, renderer.domElement);
+controles.enableDamping = true;
+controles.dampingFactor = 0.08;
+controles.minDistance = 4;
+controles.maxDistance = 180;
+controles.maxPolarAngle = Math.PI * 0.49; // no mirar por debajo del suelo
+controles.enabled = true;
+
+let modoCine = true;
+const aviso = document.getElementById('modo');
+function ponerModo(cine) {
+  modoCine = cine;
+  if (aviso) aviso.textContent = cine ? 'Modo película (arrastra para explorar)' : 'Modo libre (C = película)';
+}
+ponerModo(true);
+controles.addEventListener('start', () => { if (modoCine) ponerModo(false); });
+
+const teclas = new Set();
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'c') { ponerModo(true); return; }
+  teclas.add(k);
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && modoCine) ponerModo(false);
+});
+window.addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
+
+const adelante = new THREE.Vector3();
+const derecha = new THREE.Vector3();
+const paso = new THREE.Vector3();
+function caminar(dt) {
+  camera.getWorldDirection(adelante);
+  adelante.y = 0;
+  adelante.normalize();
+  derecha.crossVectors(adelante, camera.up).normalize();
+  paso.set(0, 0, 0);
+  if (teclas.has('w') || teclas.has('arrowup')) paso.add(adelante);
+  if (teclas.has('s') || teclas.has('arrowdown')) paso.sub(adelante);
+  if (teclas.has('d') || teclas.has('arrowright')) paso.add(derecha);
+  if (teclas.has('a') || teclas.has('arrowleft')) paso.sub(derecha);
+  if (paso.lengthSq() === 0) return;
+  paso.normalize().multiplyScalar(18 * dt);
+  camera.position.add(paso);
+  controles.target.add(paso);
+}
+
+let tiempoCine = 0;
 function animar() {
-  const t = reloj.getElapsedTime();
-  const x = Math.sin(t * 0.035) * 35;
-  const z = 70 + Math.cos(t * 0.025) * 18;
-  camera.position.set(x, altura(x, z) + 5.5, z);
-  mirar.set(x * 0.4 - 25, 6, -80);
-  camera.lookAt(mirar);
+  const dt = Math.min(reloj.getDelta(), 0.1);
+  const t = reloj.elapsedTime;
+
+  if (modoCine) {
+    tiempoCine += dt;
+    const x = Math.sin(tiempoCine * 0.035) * 35;
+    const z = 70 + Math.cos(tiempoCine * 0.025) * 18;
+    camera.position.set(x, altura(x, z) + 5.5, z);
+    mirar.set(x * 0.4 - 25, 6, -80);
+    camera.lookAt(mirar);
+    // Punto de giro a 25 m delante, para pasar suave al modo libre
+    camera.getWorldDirection(adelante);
+    controles.target.copy(camera.position).addScaledVector(adelante, 25);
+  } else {
+    caminar(dt);
+    // El punto de giro se apoya sobre el terreno
+    controles.target.y = THREE.MathUtils.lerp(controles.target.y, altura(controles.target.x, controles.target.z) + 2, 0.1);
+    controles.update();
+    // La cámara nunca entra en el suelo
+    const suelo = altura(camera.position.x, camera.position.z) + 1.5;
+    if (camera.position.y < suelo) camera.position.y = suelo;
+  }
   cielo.position.copy(camera.position);
 
   // El polvo sigue a la cámara y se mueve con el viento
-  polvo.position.set(x, altura(x, z) - 2, z);
+  polvo.position.set(camera.position.x, camera.position.y - 7.5, camera.position.z);
   const p = polvoGeo.attributes.position;
   for (let i = 0; i < N_POLVO; i++) {
     let px = p.getX(i) + 0.03;

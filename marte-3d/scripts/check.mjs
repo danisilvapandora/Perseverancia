@@ -24,9 +24,23 @@ await page.waitForTimeout(3000);
 const archivo = `${CARPETA}/marte-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
 await page.screenshot({ path: archivo });
 await page.screenshot({ path: `${CARPETA}/ultima.png` });
+
+// Prueba interactiva: arrastrar para girar y caminar con W
+await page.mouse.move(640, 360);
+await page.mouse.down();
+await page.mouse.move(900, 330, { steps: 20 });
+await page.mouse.up();
+await page.keyboard.down('w');
+await page.waitForTimeout(1200);
+await page.keyboard.up('w');
+await page.waitForTimeout(800);
+await page.screenshot({ path: `${CARPETA}/interactivo.png` });
+const modo = await page.textContent('#modo');
 await browser.close();
 
 console.log(`Captura: ${archivo}`);
+console.log(`Captura interactiva: ${CARPETA}/interactivo.png (modo: ${modo})`);
+if (!modo || !modo.includes('libre')) errores.push('La interacción no cambió al modo libre');
 if (errores.length) {
   console.log(`Errores de consola (${errores.length}):`);
   errores.forEach((e, i) => console.log(`  ${i + 1}. ${e}`));

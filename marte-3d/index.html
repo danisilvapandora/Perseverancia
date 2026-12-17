@@ -8,9 +8,22 @@
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #2a160c; }
     canvas { display: block; }
+    #ayuda {
+      position: fixed; left: 16px; bottom: 16px; padding: 10px 14px;
+      font: 13px/1.5 system-ui, sans-serif; color: #fbe6d0;
+      background: rgba(40, 18, 8, 0.55); border-radius: 8px;
+      backdrop-filter: blur(4px); user-select: none; pointer-events: none;
+    }
+    #ayuda b { color: #ffc690; }
+    #modo { font-weight: 600; margin-bottom: 4px; }
   </style>
 </head>
 <body>
+  <div id="ayuda">
+    <div id="modo"></div>
+    <b>Arrastrar</b> girar · <b>Rueda</b> zoom · <b>Clic derecho</b> desplazar<br />
+    <b>WASD / flechas</b> caminar · <b>C</b> modo película
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

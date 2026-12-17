@@ -39,6 +39,7 @@ Aquí se anota todo lo que hacemos hoy, en orden.
 - [x] `npm run check`: Playwright con el Chrome instalado (headless), guarda captura en `marte-3d/capturas/` y lista errores de consola.
 - [x] Paisaje de Marte en 3 rondas sin errores: dunas, rocas, cielo caramelo con polvo, sol de tarde con sombras suaves, Fobos y Deimos.
 - [x] Ronda 4: disco del sol redondo y nítido con halo cálido (sin errores).
+- [x] Modelo interactivo: OrbitControls (arrastrar, zoom, desplazar), WASD/flechas para caminar, C = modo película, panel de ayuda. `check` prueba la interacción (`capturas/interactivo.png`).
 - [ ] Escena base (terreno, cielo, luces).
 - [ ] Modelo 3D del rover.
 - [ ] Movimiento y controles.
