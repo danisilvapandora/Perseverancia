@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { iniciarControlMision } from './mision/panel.js';
+import { iniciarCamarasPercy } from './camaras/camaras.js';
 
 iniciarControlMision(); // datos reales de Percy (tecla T)
 
@@ -258,6 +259,7 @@ rover.rotation.order = 'YXZ';    // primero rumbo, luego inclinación del terren
 scene.add(rover);
 let rumbo = Math.PI;             // mirando hacia -Z (hacia el sol)
 let velocidad = 0;
+let camarasPercy = null; // se crea cuando carga el modelo
 let anchoHuella = 2.2;           // distancia entre ruedas izquierda y derecha (se mide al cargar)
 const avisoCarga = document.getElementById('carga');
 
@@ -313,6 +315,11 @@ new GLTFLoader().setDRACOLoader(draco).load(
     const camaras = [...nombres];
     console.log(`Rover cargado. Tamaño: ${tam.z.toFixed(2)} m largo × ${tam.x.toFixed(2)} m ancho × ${tam.y.toFixed(2)} m alto`);
     console.log(`Cámaras del rover (${camaras.length}): ${camaras.join(', ')}`);
+    // Acto 3: puntos que brillan sobre 4 cámaras; al hacer clic, una foto real de Marte
+    camarasPercy = iniciarCamarasPercy({
+      modelo, camara: camera,
+      alAbrir: () => { teclas.clear(); velocidad = 0; }, // el rover se detiene mientras miras
+    });
     window.__rover = { listo: true, camaras, tamaño: { largo: tam.z, ancho: tam.x, alto: tam.y } };
     if (avisoCarga) avisoCarga.remove();
   },
@@ -520,6 +527,7 @@ function animar() {
 
   fobos.rotation.y = t * 0.02;
   renderer.render(scene, camera);
+  camarasPercy?.actualizar(); // los puntos de las cámaras siguen al rover en pantalla
   requestAnimationFrame(animar);
 }
 animar();

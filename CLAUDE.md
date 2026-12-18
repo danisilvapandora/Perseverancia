@@ -19,10 +19,13 @@ Perseverancia/
     ├── package.json          ← scripts dev / build / check
     ├── src/
     │   ├── main.js           ← escena: terreno, cielo, sol, rocas, lunas, polvo, rover, huellas, cámara
-    │   └── mision/
-    │       ├── luz.js        ← tiempo de luz Tierra→Marte (órbitas JPL)
-    │       ├── telemetria.js ← patrón Open MCT: objetos + proveedores
-    │       └── panel.js      ← control de misión en pantalla (tecla T)
+    │   ├── mision/
+    │   │   ├── luz.js        ← tiempo de luz Tierra→Marte (órbitas JPL)
+    │   │   ├── telemetria.js ← patrón Open MCT: objetos + proveedores
+    │   │   └── panel.js      ← control de misión en pantalla (tecla T)
+    │   └── camaras/
+    │       ├── fotos.js      ← fotos reales escogidas a mano por cámara
+    │       └── camaras.js    ← puntos sobre las cámaras, obturador, flash y visor de fotos
     ├── scripts/check.mjs     ← revisión automática con Chrome invisible
     ├── public/models/perseverance.glb  ← modelo oficial NASA (5 MB, Draco)
     ├── public/draco/         ← decodificador Draco de Three.js
@@ -47,6 +50,8 @@ En esta máquina Node, Git y GitHub CLI se instalaron hoy: si la terminal no los
 | Arrastrar · rueda · clic derecho | mirar alrededor · zoom · desplazar |
 | C | modo película (cámara automática) |
 | T | mostrar / ocultar el control de misión |
+| Clic en un punto que brilla | la cámara toma una foto real de Marte |
+| Clic en la foto · ← → · Esc | ampliar · más fotos de esa cámara · volver al juego |
 
 ## Convenciones
 - Idioma de comunicación: español.
@@ -85,20 +90,30 @@ En esta máquina Node, Git y GitHub CLI se instalaron hoy: si la terminal no los
   - Tiempo de luz Tierra → Marte: ~8.6 min, calculado en vivo con órbitas JPL
 - Encabezado con el Sol marciano actual en vivo. Tecla T lo oculta. Sin fotos (son del acto 3).
 
+### 6. Acto 3: las cámaras de Percy toman fotos reales (2026-12-18)
+- 4 puntos que brillan sobre `Mastcam_Z_cams`, `NavCams`, `hazcams_front` y `WATSON`; al pasar el mouse dicen nombre, qué hace y a cuántos metros del suelo está.
+- Clic: sonido de obturador (hecho con Web Audio, sin archivos), obturador, flash y la foto llega línea por línea ("Recibiendo desde Marte…"). Clic amplía a pantalla completa, ← → recorre las fotos de esa cámara, Esc vuelve. Mientras se mira, el rover se detiene y las flechas no lo manejan.
+- Fotos de la API de imágenes crudas (`feed=raw_images`, por cámara con `search=|MCZ_LEFT|`, `|NAVCAM_LEFT|`, `|FRONT_HAZCAM_LEFT_A|`, `|SHERLOC_WATSON|`). Se revisaron ~500 en hojas de contacto y se escogieron 21 (soles 2065–2072): horizontes, el brazo sobre el suelo y rocas de cerca. Cada foto dice cámara, sol y hace cuántos días.
+- Filtros aprendidos: en Mastcam-Z `L0_RGB`/`R0_RGB` = color y `RGB_ND6` = fotos del Sol; NavCam tiene muchas de cielo vacío; WATSON trae versiones grises y azules (luz UV) que se descartan.
+- La lista es fija (escogida a mano): para fotos más nuevas hay que repetir la selección. Las fotos pasan por el proxy `/nasa`.
+
 ### Problemas encontrados y soluciones
 - **Vite se caía (EBUSY)** al descargar el `.glb`: OneDrive bloquea el archivo → `vite.config.js` no vigila `public/models`, `public/draco` ni `capturas`.
 - **Chrome invisible va a ~2 FPS** (dibuja con la CPU) → `check` usa `window.__simularManejo` para probar el manejo con pasos fijos.
 - **La NASA bloquea CORS y a HeadlessChrome** → proxy de Vite `/nasa` que se identifica como `marte-3d-clase`. Solo funciona con `npm run dev`; para publicar como sitio estático habría que resolverlo de otra forma.
 - **Distancia en 0 a mitad de manejo**: los puntos `final: "m"` no traen distancia total → se usan solo los de fin de manejo (`final: "y"`, 556 puntos).
 - Verificación del tiempo de luz: 11.3 min al aterrizar (NASA: ~11 min 22 s) y 21 min en la conjunción solar de 2023.
+- **Puntos de Mastcam y WATSON fuera de lugar** tras manejar: se medían con posiciones viejas del modelo → `modelo.updateWorldMatrix(true, true)` antes de medir.
+- **El mástil del modelo oficial viene plegado** sobre la cubierta (como en el viaje): Mastcam-Z y NavCam quedan a ~1.4 m y juntas; los puntos se separan solos si se tapan.
 
 ### Qué revisa `npm run check`
 1. Que el rover cargue (tamaño y cámaras en la consola).
 2. Que los 4 datos del control de misión carguen con número, unidad y proveedor.
 3. Que la tecla T oculte y vuelva a mostrar el panel.
 4. Que el rover se mueva con W y deje huellas (también en el recorrido simulado).
-5. Que no haya errores de consola ni respuestas HTTP fallidas.
-Capturas: `ultima.png`, `mision.png`, `mision-oculta.png`, `rover.png`, `huellas.png`.
+5. Que se vean los 4 puntos de las cámaras y que cada una abra y revele una foto real (con sol y hace cuántos días); que → muestre otra, el clic amplíe y Esc cierre.
+6. Que no haya errores de consola ni respuestas HTTP fallidas.
+Capturas: `ultima.png`, `mision.png`, `mision-oculta.png`, `rover.png`, `huellas.png`, `camaras.png`, `foto.png` (foto abierta), `foto-revelando.png`, `foto-ampliada.png`, `foto-<cámara>.png`.
 
 ### Commits en GitHub
 1. `CLAUDE.md` inicial
@@ -108,4 +123,5 @@ Capturas: `ultima.png`, `mision.png`, `mision-oculta.png`, `rover.png`, `huellas
 5. Control de misión con telemetría real
 
 ## Próximos pasos
-- **Acto 3:** usar las cámaras del rover (lista arriba) y las fotos reales de la NASA.
+- Opcional: elegir fotos nuevas automáticamente de la API (hoy la lista es fija).
+- Para publicar como sitio estático: resolver el proxy `/nasa` (datos y fotos).

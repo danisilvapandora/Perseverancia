@@ -87,6 +87,53 @@ await page.evaluate(() => {
 await page.waitForTimeout(2500);
 await page.screenshot({ path: `${CARPETA}/huellas.png` });
 const estadoSim = await page.evaluate(() => window.__estadoRover?.());
+
+// 4) Acto 3: clic en cada cámara de Percy → debe abrir una foto real de Marte
+const CAMARAS_PERCY = ['mastcam', 'navcam', 'hazcam', 'watson'];
+const fotos = [];
+let puntos = [], fotoFlecha = null, fotoAmpliada = false;
+try {
+  await page.waitForFunction(() => window.__fotos?.().puntos.length === 4, null, { timeout: 10000 });
+} catch {
+  errores.push('No aparecieron los 4 puntos de las cámaras');
+}
+puntos = (await page.evaluate(() => window.__fotos?.().puntos)) ?? [];
+await page.screenshot({ path: `${CARPETA}/camaras.png` });
+// Espera a que la foto haya llegado y terminado de revelarse (tope 30 s)
+const esperarFoto = (indice) => page.waitForFunction(
+  (i) => { const f = window.__fotos(); return f.abierta && f.lista && f.ancho > 0 && f.indice === i; },
+  indice, { timeout: 30000 }
+).then(() => true, () => false);
+const leerFoto = () => page.evaluate(() => window.__fotos());
+
+for (const id of CAMARAS_PERCY) {
+  const punto = page.locator(`.camara-punto[data-camara="${id}"]`);
+  if (!(await punto.isVisible())) { errores.push(`El punto de la cámara ${id} no se ve`); continue; }
+  await punto.click({ force: true }); // force: el punto se mueve con el rover
+  if (id === CAMARAS_PERCY[0]) {
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${CARPETA}/foto-revelando.png` }); // obturador / flash / revelado
+  }
+  const ok = await esperarFoto(0);
+  const f = await leerFoto();
+  fotos.push({ id, ok, ...f });
+  await page.screenshot({ path: `${CARPETA}/foto-${id}.png` });
+  if (id === CAMARAS_PERCY[0]) {
+    await page.screenshot({ path: `${CARPETA}/foto.png` });
+    // Flecha derecha: otra foto de la misma cámara
+    await page.keyboard.press('ArrowRight');
+    fotoFlecha = { ok: await esperarFoto(1), ...(await leerFoto()) };
+    // Clic en la foto: ampliar
+    await page.click('#foto-percy .visor');
+    await page.waitForTimeout(600);
+    fotoAmpliada = (await leerFoto()).ampliada;
+    await page.screenshot({ path: `${CARPETA}/foto-ampliada.png` });
+  }
+  // Esc: volver al juego
+  await page.keyboard.press('Escape');
+  const cerro = await page.waitForFunction(() => !window.__fotos().abierta, null, { timeout: 5000 }).then(() => true, () => false);
+  if (!cerro) errores.push(`Esc no cerró la foto de ${id}`);
+}
 const modo = await page.textContent('#modo');
 await browser.close();
 
@@ -112,6 +159,19 @@ if (estadoSim) {
   console.log(`Recorrido simulado: ${estadoSim.distancia.toFixed(1)} m del inicio, huellas: ${estadoSim.huellas} (captura: ${CARPETA}/huellas.png)`);
   if (estadoSim.huellas < 40) errores.push('El recorrido simulado no dejó suficientes huellas');
 }
+console.log(`Cámaras de Percy: ${puntos.filter((p) => p.visible).length}/4 puntos visibles (captura: ${CARPETA}/camaras.png)`);
+for (const f of fotos) {
+  console.log(`  · ${f.nombre}: foto ${f.indice + 1}/${f.total}, Sol ${f.sol}, ${f.ancho}×${f.alto} px — ${f.ok ? 'revelada' : 'NO LLEGÓ'} (${CARPETA}/foto-${f.id}.png)`);
+  if (!f.ok || f.ancho < 300) errores.push(`La cámara ${f.id} no abrió una foto real`);
+  if (!/Sol \d+/.test(f.texto) || !/(hace \d+ días?|hoy)/.test(f.texto)) errores.push(`La foto de ${f.id} no dice sol y hace cuántos días: ${f.texto}`);
+}
+if (fotos.length < 4) errores.push(`Solo ${fotos.length}/4 cámaras abrieron foto`);
+if (fotoFlecha) {
+  console.log(`  · Flecha →: foto ${fotoFlecha.indice + 1}/${fotoFlecha.total} ${fotoFlecha.ok ? 'revelada' : 'NO LLEGÓ'} · clic amplía: ${fotoAmpliada ? 'sí' : 'NO'} · Esc cierra: sí`);
+  if (!fotoFlecha.ok) errores.push('La flecha → no mostró otra foto');
+  if (!fotoAmpliada) errores.push('El clic no amplió la foto');
+}
+console.log(`  Capturas: ${CARPETA}/foto.png (foto abierta), foto-revelando.png, foto-ampliada.png`);
 
 if (errores.length) {
   console.log(`Errores (${errores.length}):`);
